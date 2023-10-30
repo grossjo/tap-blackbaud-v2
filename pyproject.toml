@@ -53,4 +53,4 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.poetry.scripts]
 # CLI declaration
-tap-blackbaud-v2 = 'tap_blackbaud_v2.tap:Tapblackbaudv2.cli'
+tap-blackbaud-v2 = 'tap_blackbaud_v2.tap:TapBlackbaudV2.cli'
