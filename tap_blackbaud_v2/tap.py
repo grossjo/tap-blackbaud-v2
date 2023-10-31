@@ -20,6 +20,7 @@ SPECIFIC_STREAMS = [
     streams.EducationsStream,
     streams.AllConstituentsStream,
     streams.ConstituentListsStream,
+    streams.ConstituentsByListStream,
     # streams.ConstituentLifetimeGivingStream
     # streams.ConstituentFundraiserAssignmentStream
 ]
@@ -65,13 +66,18 @@ class TapBlackbaudV2(Tap):
 
         return response
 
-    @backoff.on_exception(backoff.expo, requests.exceptions.RequestException, max_time=60)
-    def _get_blackbaud_lists(self):
-        """Get all constituent lists from Blackbaud."""
+    def gen_headers(self):
         headers = {}
         if self.config.get("subscription_key"):
             headers['Bb-Api-Subscription-Key'] = self.config["subscription_key"]
 
+        return headers
+
+    @backoff.on_exception(backoff.expo, requests.exceptions.RequestException, max_time=60)
+    def _get_blackbaud_lists(self):
+        """Get all constituent lists from Blackbaud."""
+
+        headers = self.gen_headers()
         headers.update(self.authenticator.auth_headers)
         response = requests.get(
             "https://api.sky.blackbaud.com/list/v1/lists?list_type=Constituent",
@@ -83,52 +89,7 @@ class TapBlackbaudV2(Tap):
     def discover_streams(self) -> list[streams.BlackbaudV2Stream]:
         lists = self._get_blackbaud_lists()
 
-        specific_streams = [
-            stream_class(tap=self)
-            for stream_class
-            in SPECIFIC_STREAMS
-        ]
-        # specific_streams.append(
-        #     streams.ConstituentLifetimeGivingStream(
-        #         name="all_constituents_lifetime_giving",
-        #         tap=self,
-        #         parent_stream_type=streams.AllConstituentsStream
-        #     )
-        # )
-        # specific_streams.append(
-        #     streams.ConstituentFundraiserAssignmentStream(
-        #         name="all_constituents_fundraiser_assignment",
-        #         tap=self,
-        #         parent_stream_type=streams.AllConstituentsStream
-        #     )
-        # )
-        child_streams = []
-        for list_obj in lists.get('value', []):
-            child_stream = streams.ConstituentsByListStream(
-                tap=self,
-                name = f"constituents_list_{list_obj['name']}",
-                list_id=list_obj["id"]
-            )
-            child_streams.append(
-                child_stream
-            )
-            # child_stream_lifetime_giving = streams.ConstituentLifetimeGivingStream(
-            #     tap=self,
-            #     name = f"constituents_lifetime_giving_list_{list_obj['name']}",
-            #     parent_stream_type = child_stream
-            # )
-            # child_streams.append(
-            #     child_stream_lifetime_giving
-            # )
-            # child_stream_fundraiser_assignment = streams.ConstituentFundraiserAssignmentStream(
-            #     tap=self,
-            #     name = f"constituents_fundraiser_assignment_list_{list_obj['name']}",
-            #     parent_stream_type = child_stream
-            # )
-            # child_streams.append(
-            #     child_stream_fundraiser_assignment
-            # )
-        return specific_streams + child_streams
+        return [stream_class(tap=self) for stream_class in SPECIFIC_STREAMS]
 
 
 if __name__ == "__main__":
