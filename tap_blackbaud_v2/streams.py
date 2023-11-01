@@ -149,7 +149,8 @@ class ConstituentsByListStream(BlackbaudV2Stream):
     def _write_schema_message(self) -> None:
         singer.write_message(singer.SchemaMessage(
             stream=self.name,
-            schema = self.json_schema
+            schema = self.json_schema,
+            key_properties=[]
         ))
 
     def parse_response(self, response):
