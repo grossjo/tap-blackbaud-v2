@@ -23,11 +23,7 @@ else:
 _Auth = Callable[[requests.PreparedRequest], requests.PreparedRequest]
 SCHEMAS_DIR = Path(__file__).parent / Path("./schemas")
 
-
-class BlackbaudV2Paginator(BaseHATEOASPaginator):
-    def get_next_url(self, response):
-        return response.json().get("next_link")
-
+from tap_blackbaud_v2.paginators import BlackbaudV2Paginator
 
 class BlackbaudV2Stream(RESTStream):
     """BlackbaudV2 stream class."""

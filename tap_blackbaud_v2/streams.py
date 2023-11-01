@@ -11,8 +11,9 @@ import singer_sdk._singerlib.messages as singer
 
 from singer_sdk import typing as th
 from singer_sdk.mapper import CustomStreamMap
+from singer_sdk.helpers.jsonpath import extract_jsonpath
 from tap_blackbaud_v2.client import BlackbaudV2Stream
-
+from tap_blackbaud_v2.paginators import BlackbaudV2PaginatorForChildStreams
 class ConstituentListsStream(BlackbaudV2Stream):
     """
     https://developer.sky.blackbaud.com/api#api=list&operation=GetLists
@@ -107,6 +108,8 @@ class ConstituentsByListStream(BlackbaudV2Stream):
         if self._tap.catalog != {}:
             self._schema = self.json_schema
 
+    def get_new_paginator(self):
+        return BlackbaudV2PaginatorForChildStreams()
 
     def generate_blackbaud_lists_schema(self):
         lists = self._tap._get_blackbaud_lists()
@@ -116,7 +119,6 @@ class ConstituentsByListStream(BlackbaudV2Stream):
             prop_lists.append(th.Property(list_obj["name"], th.StringType, description=list_obj["id"]))
 
         return th.PropertiesList(*prop_lists).to_dict()
-
 
     @property
     def schema(self):
@@ -152,6 +154,7 @@ class ConstituentsByListStream(BlackbaudV2Stream):
 
     def parse_response(self, response):
         # gets the complete URL for the request
+        self.logger.info("Custom parse response on ConstituentsByListStream")
         complete_url = self.get_url({}).split("?")[0]
         for list in self.selected_lists:
             # Iterates through every list in selected lists and make
@@ -168,9 +171,10 @@ class ConstituentsByListStream(BlackbaudV2Stream):
                 prepared_req = self.build_prepared_request(method="GET", url=list_url, headers=headers)
                 req = self._request(prepared_req, {})
                 response_json = req.json()
-                yield from super().parse_response(req)
+                yield from extract_jsonpath(self.records_jsonpath, input=response_json)
 
-                if response_json.get("next_link") == None:
+                has_next_link = response_json.get("next_link") == None
+                if has_next_link:
                     has_next = False
                     break
 
