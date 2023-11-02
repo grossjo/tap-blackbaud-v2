@@ -62,9 +62,9 @@ class BlackbaudV2Stream(RESTStream):
 
     def prepare_request_payload(
         self,
-        context: dict | None,  # noqa: ARG002
-        next_page_token: Any | None,  # noqa: ARG002, ANN401
-    ) -> dict | None:
+        context,
+        next_page_token
+    ):
         """Prepare the data payload for the REST API request.
 
         By default, no payload will be sent (return None).
@@ -93,8 +93,8 @@ class BlackbaudV2Stream(RESTStream):
 
     def post_process(
         self,
-        row: dict,
-        context: dict | None = None,  # noqa: ARG002
-    ) -> dict | None:
+        row,
+        context
+    ):
 
         return row
