@@ -157,14 +157,14 @@ class ConstituentsByListStream(BlackbaudV2Stream):
         # gets the complete URL for the request
         self.logger.info("Custom parse response on ConstituentsByListStream")
         complete_url = self.get_url({}).split("?")[0]
-        for list in self.selected_lists:
+        for list_obj in self.selected_lists:
             # Iterates through every list in selected lists and make
             # a request to the API. For each list, it tries to get
             # if we have a next link, if we do, it will continue to
             # request until there is no next link.
 
             has_next = True
-            list_url = complete_url + f"?list_id={list[0]}"
+            list_url = complete_url + f"?list_id={list_obj[0]}"
             while has_next:
                 self.logger.info(f"Requesting {list_url}")
                 headers = self._tap.gen_headers()
@@ -172,7 +172,9 @@ class ConstituentsByListStream(BlackbaudV2Stream):
                 prepared_req = self.build_prepared_request(method="GET", url=list_url, headers=headers)
                 req = self._request(prepared_req, {})
                 response_json = req.json()
-                yield from extract_jsonpath(self.records_jsonpath, input=response_json)
+                for record in response_json.get("value", []):
+                    record["list_id"] = list_obj[0]
+                    yield record
 
                 has_next_link = response_json.get("next_link") == None
                 if has_next_link:
