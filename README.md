@@ -77,7 +77,10 @@ Follow these instructions to contribute to this project.
 
 ```bash
 pipx install poetry
+pyenv install 3.9.8
+pyenv local 3.9.8
 poetry install
+
 ```
 
 ### Create and Run Tests
