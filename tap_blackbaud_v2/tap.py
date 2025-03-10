@@ -7,20 +7,29 @@ import os
 from singer_sdk import Tap
 from singer_sdk import typing as th  # JSON schema typing helpers
 
-from tap_blackbaud_v2 import streams
+from tap_blackbaud_v2 import constituent_streams, user_streams, directory_streams, user_selected_streams
 from tap_blackbaud_v2.auth import BlackbaudV2Authenticator
 
 import requests
 import backoff
 
 CHILD_STREAMS = [
-    streams.ConstituentsByListStream
+    constituent_streams.ConstituentsByListStream,
 ]
 SPECIFIC_STREAMS = [
-    streams.EducationsStream,
-    streams.AllConstituentsStream,
-    streams.ConstituentListsStream,
-    streams.ConstituentsByListStream,
+    constituent_streams.EducationsStream,
+    constituent_streams.AllConstituentsStream,
+    constituent_streams.ConstituentListsStream,
+    constituent_streams.ConstituentsByListStream,
+    directory_streams.DirectoriesStream,
+    directory_streams.DirectoriesResultsStream,
+    user_streams.RolesStream,
+    user_streams.IncomingStudentStream,
+    user_streams.StudentStream,
+    user_streams.CandidateStream,
+    user_streams.ProspectStream,
+    user_selected_streams.UserResultsStream,
+
     # streams.ConstituentLifetimeGivingStream
     # streams.ConstituentFundraiserAssignmentStream
 ]
@@ -85,8 +94,33 @@ class TapBlackbaudV2(Tap):
         )
         response = self.validate_response(response)
         return response.json()
+    def _get_blackbaud_directories(self):
+        """Get all directories from Blackbaud."""
+        
+        headers = self.gen_headers()
+        headers.update(self.authenticator.auth_headers)
+        response = requests.get(
+            "https://api.sky.blackbaud.com/school/v1/directories",
+            headers=headers,
+        )
+        response = self.validate_response(response)
+        return response.json()
+    
 
-    def discover_streams(self) -> list[streams.BlackbaudV2Stream]:
+    def _get_blackbaud_roles(self):
+        """Get all roles from Blackbaud."""
+        
+        headers = self.gen_headers()
+        headers.update(self.authenticator.auth_headers)
+        response = requests.get(
+            "https://api.sky.blackbaud.com/school/v1/roles",
+            headers=headers,
+        )
+        response = self.validate_response(response)
+        return response.json()
+
+    def discover_streams(self) -> list[constituent_streams.BlackbaudV2Stream]:
+        self.logger.info("Discovering streams")
         lists = self._get_blackbaud_lists()
 
         return [stream_class(tap=self) for stream_class in SPECIFIC_STREAMS]
