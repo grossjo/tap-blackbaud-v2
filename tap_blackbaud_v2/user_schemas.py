@@ -394,7 +394,7 @@ filtered_user_schema = full_user_schema = th.PropertiesList(
         ))),
         th.Property("religion", th.StringType),
         th.Property("retire_date", th.DateTimeType),
-        th.Property("roles", th.ArrayType(th.ObjectType(
+        th.Property("roles", th.OneOf(th.StringType, th.ObjectType(
             th.Property("id", th.IntegerType),
             th.Property("base_role_id", th.IntegerType),
             th.Property("hidden", th.BooleanType),

@@ -126,6 +126,7 @@ class UserResultsStream(BlackbaudV2Stream):
                     record['addresses'] = json.dumps(record.get('addresses', []))
                     record['phones'] = json.dumps(record.get('phones', []))
                     record['education'] = json.dumps(record.get('education', []))
+                    record['roles'] = json.dumps(record.get('roles', []))
                     yield record
 
                 has_next_link = response_json.get("next_link") == None or response_json.get("next_link") == ""
