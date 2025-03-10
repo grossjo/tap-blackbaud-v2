@@ -74,6 +74,8 @@ class TapBlackbaudV2(Tap):
             self.logger.info(f"Resource not found in Blackbaud may not have access to it: {content}")
         else:
             self.logger.info(f"error was {content}")
+            self.logger.info(f"status code was {response.status_code}")
+            self.logger.info(f"response was {response}")
             response.raise_for_status()
 
         return response
