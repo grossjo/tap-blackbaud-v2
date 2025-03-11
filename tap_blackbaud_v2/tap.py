@@ -70,7 +70,7 @@ class TapBlackbaudV2(Tap):
 
         if response.status_code == 400 and content.get("error") == "invalid_grant":
             self.authenticator.update_access_token()
-        elif response.status_code == 404 and content.get("error") == "not_found":
+        elif response.status_code == 404:       
             self.logger.info(f"Resource not found in Blackbaud may not have access to it: {content}")
         else:
             self.logger.info(f"error was {content}")
