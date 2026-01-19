@@ -7,7 +7,7 @@ import os
 from singer_sdk import Tap
 from singer_sdk import typing as th  # JSON schema typing helpers
 
-from tap_blackbaud_v2 import constituent_streams, user_streams, directory_streams, user_selected_streams
+from tap_blackbaud_v2 import candidate_list_streams, constituent_streams, list_streams, user_streams, directory_streams, user_selected_streams, school_years_streams
 from tap_blackbaud_v2.auth import BlackbaudV2Authenticator
 
 import requests
@@ -17,21 +17,40 @@ CHILD_STREAMS = [
     constituent_streams.ConstituentsByListStream,
 ]
 SPECIFIC_STREAMS = [
+    # These are for RENXT customers
     constituent_streams.EducationsStream,
     constituent_streams.AllConstituentsStream,
     constituent_streams.ConstituentListsStream,
     constituent_streams.ConstituentsByListStream,
-    directory_streams.DirectoriesStream,
-    directory_streams.DirectoriesResultsStream,
-    user_streams.RolesStream,
-    user_streams.IncomingStudentStream,
-    user_streams.StudentStream,
-    user_streams.CandidateStream,
-    user_streams.ProspectStream,
-    user_selected_streams.UserResultsStream,
-
     # streams.ConstituentLifetimeGivingStream
     # streams.ConstituentFundraiserAssignmentStream
+    #directory_streams.DirectoriesStream,
+    #directory_streams.DirectoriesResultsStream,
+    
+    
+    # Commenting these out as they were a POC and can be found in the user_selected_streams
+    # user_streams.IncomingStudentStream,
+    # user_streams.StudentStream,
+    # user_streams.CandidateStream,
+    # user_streams.ProspectStream,
+
+    # These are for K12 customers
+    # avaialbe roles
+    user_streams.RolesStream,
+    # get users based on role for all time
+    user_selected_streams.UserResultsStream,
+    
+    # get candidates by enrollment year
+    candidate_list_streams.CandidateListStream,
+    # get enrollment years
+    school_years_streams.SchoolYearsStream,
+
+    # students that are enrolled can be put in lists
+    # but not as flexible for columns as Skylists which are not available
+    # as an api yet
+    list_streams.ListOfListsStream,
+    list_streams.ListStream,
+    
 ]
 
 class TapBlackbaudV2(Tap):
@@ -123,12 +142,47 @@ class TapBlackbaudV2(Tap):
         )
         response = self.validate_response(response)
         return response.json()
+    
+    def _get_blackbaud_education_lists(self):
+        """Get all education lists from Blackbaud."""
+        headers = self.gen_headers()
+        headers.update(self.authenticator.auth_headers)
+        response = requests.get(
+            "https://api.sky.blackbaud.com/school/v1/lists",
+            headers=headers,
+        )
+        response = self.validate_response(response)
+        return response.json()
+    
+    def _get_blackbaud_enrollment_years(self):
+        """Get all enrollment years from Blackbaud."""
+        headers = self.gen_headers()
+        headers.update(self.authenticator.auth_headers)
+        response = requests.get(
+            "https://api.sky.blackbaud.com/school/v1/years",
+            headers=headers,
+        )
+        response = self.validate_response(response)
+        return response.json()
+    
+
 
     def discover_streams(self) -> list[constituent_streams.BlackbaudV2Stream]:
         self.logger.info("Discovering streams")
-        lists = self._get_blackbaud_lists()
 
-        return [stream_class(tap=self) for stream_class in SPECIFIC_STREAMS]
+        discovered_streams = []
+        for stream_class in SPECIFIC_STREAMS:
+            try:
+                stream_instance = stream_class(tap=self)
+                discovered_streams.append(stream_instance)
+                self.logger.info(f"Successfully discovered stream: {stream_class.__name__}")
+            except Exception as e:
+                self.logger.error(f"Failed to discover stream {stream_class.__name__}: {e}")
+                self.logger.debug(f"Stream {stream_class.__name__} error details:", exc_info=True)
+                continue
+        
+        self.logger.info(f"Successfully discovered {len(discovered_streams)} out of {len(SPECIFIC_STREAMS)} streams")
+        return discovered_streams
 
 
 if __name__ == "__main__":

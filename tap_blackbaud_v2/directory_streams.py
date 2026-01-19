@@ -116,8 +116,7 @@ class DirectoriesResultsStream(BlackbaudV2Stream):
         """
         selected_lists = []
         blackbaud_schema = self.generate_blackbaud_lists_schema()
-        print("HERE")
-        print(blackbaud_schema)
+      
         for list_obj in self.metadata.keys():
             if self.metadata[list_obj].selected == True and len(list_obj) != 0:
                 selected_lists.append((

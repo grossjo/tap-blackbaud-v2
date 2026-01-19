@@ -227,6 +227,7 @@ full_user_schema = th.PropertiesList(
 filtered_user_schema = full_user_schema = th.PropertiesList(
         th.Property("id", th.IntegerType),
         th.Property("base_role_id", th.IntegerType),
+        th.Property("checklists", th.StringType),
         th.Property("addresses", th.OneOf(th.StringType, th.ObjectType(
             th.Property("id", th.IntegerType),
             th.Property("address_type", th.StringType),
