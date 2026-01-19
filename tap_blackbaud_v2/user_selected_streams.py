@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import typing as t
+import time
 from pathlib import Path
 from typing import Optional
 from urllib.parse import parse_qsl
@@ -80,7 +81,7 @@ class UserResultsStream(BlackbaudV2Stream):
         selected_lists = []
         blackbaud_schema = self.generate_blackbaud_user_schema()
         self.logger.info("HERE")
-        self.logger.info(blackbaud_schema)
+        # self.logger.info(blackbaud_schema)
         for list_obj in self.metadata.keys():
             if self.metadata[list_obj].selected == True and len(list_obj) != 0:
                 selected_lists.append((
@@ -118,24 +119,54 @@ class UserResultsStream(BlackbaudV2Stream):
                 self.logger.info(f"Requesting {list_url}")
                 headers = self._tap.gen_headers()
                 headers.update(self._tap.authenticator.auth_headers)
-                prepared_req = self.build_prepared_request(method="GET", url=list_url, headers=headers)
-                req = self._request(prepared_req, {})
+                
+                # Add retry logic - attempt once more on failure
+                max_attempts = 2
+                attempt_count = 0
+                req = None
+                
+                while attempt_count < max_attempts:
+                    try:
+                        prepared_req = self.build_prepared_request(method="GET", url=list_url, headers=headers)
+                        req = self._request(prepared_req, {})
+                        break  # Success, exit retry loop
+                    except Exception as e:
+                        attempt_count += 1
+                        if attempt_count < max_attempts:
+                            self.logger.info(f"Request failed. Retrying... : {str(e)}")
+                            time.sleep(1)  # Wait 1 second before retry
+                        else:
+                            self.logger.error(f"Request failed after retry. Moving on. : {str(e)}")
+                            break
+                
+                # If all attempts failed, move to next list
+                if req is None:
+                    self.logger.info("Skipping request for this list due to failure.")
+                    self.logger.info(f"List URL: {list_url}")
+                    has_next = False
+                    continue
+                
                 response_json = req.json()
                 for record in response_json.get("value", []):
                     record["base_role_id"] = list_obj[0]
                     record['addresses'] = json.dumps(record.get('addresses', []))
                     record['phones'] = json.dumps(record.get('phones', []))
                     record['education'] = json.dumps(record.get('education', []))
-                    record['roles'] = json.dumps(record.get('roles', []))
+                    record['roles'] = json.dumps(record.get('roles', []))                    
                     yield record
 
-                has_next_link = response_json.get("next_link") == None or response_json.get("next_link") == ""
-                self.logger.info(f"Has next link: {has_next_link}")
+                # next link format: /school/v1/users/extended?base_role_ids=1&marker=3292914
+                no_next_link = response_json.get("next_link") == None or response_json.get("next_link") == ""
+                self.logger.info(f"Has next link: {no_next_link}")
                 self.logger.info(f"Next link: {response_json.get('next_link')}")
-                if has_next_link:
+                if no_next_link:
                     has_next = False
                     break
 
-                list_url = response_json.get("next_link")
+                next_link = response_json.get("next_link")
+                split_link_params = next_link.split("?")[1]
+                list_url =  complete_url + "?" + split_link_params
+                self.logger.info(f"Next link: {next_link}")
+                self.logger.info(f"List URL: {list_url}")
 
 

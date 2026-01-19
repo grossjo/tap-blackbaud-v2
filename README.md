@@ -77,8 +77,8 @@ Follow these instructions to contribute to this project.
 
 ```bash
 pipx install poetry
-pyenv install 3.9.8
-pyenv local 3.9.8
+pyenv install 3.10
+pyenv local 3.10
 poetry install
 
 ```
@@ -96,6 +96,10 @@ You can also test the `tap-blackbaud-v2` CLI interface directly using `poetry ru
 
 ```bash
 poetry run tap-blackbaud-v2 --help
+poetry run tap-blackbaud-v2 --config ./config.json --discover
+singer-discover --input catalog.json --output catalog-selected.json
+pip install https://github.com/hotgluexyz/target-csv/archive/refs/tags/v0.3.11.zip
+poetry run tap-blackbaud-v2 --config ./config.json --catalog catalog-selected.json | target-csv
 ```
 
 ### Testing with [Meltano](https://www.meltano.com)
